@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+
+  clients   Client[]   @relation("UserClients")
+  invoices  Invoice[]  @relation("UserInvoices")
+  sessions  Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Client {
+  id        String    @id @default(cuid())
+  name      String
+  email     String?
+  company   String?
+  phone     String?
+  userId    String
+  user      User      @relation("UserClients", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  invoices  Invoice[] @relation("ClientInvoices")
+
+  @@index([userId])
+}
+
+model Invoice {
+  id        String        @id @default(cuid())
+  number    String
+  status    InvoiceStatus @default(DRAFT)
+
+  clientId  String
+  client    Client        @relation("ClientInvoices", fields: [clientId], references: [id])
+
+  userId    String
+  user      User          @relation("UserInvoices", fields: [userId], references: [id])
+
+  items     InvoiceItem[]
+  total     Float
+  createdAt DateTime      @default(now())
+
+  @@index([userId])
+}
+
+model InvoiceItem {
+  id        String   @id @default(cuid())
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  title     String
+  quantity  Int
+  price     Float
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+}
